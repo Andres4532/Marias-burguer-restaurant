@@ -24,9 +24,10 @@ import { getSettings } from '@/lib/settings';
 import {
   PaymentProofConfirmModal,
 } from '@/components/orders/PaymentProofConfirmModal';
-import { isQrPublicOrder, type Order } from '@/types/orders';
+import { isQrPublicOrder, canPrintKitchenTicket, type Order } from '@/types/orders';
 import { useAuth } from '@/hooks/useAuth';
 import { isJefa } from '@/lib/auth';
+import { useKitchenTicketPrint } from '@/hooks/useKitchenTicketPrint';
 
 const SECTION_META = [
   {
@@ -63,6 +64,7 @@ export default function DeliveryPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [proofReviewOrder, setProofReviewOrder] = useState<Order | null>(null);
   const [restaurantName, setRestaurantName] = useState('Mi Restaurante');
+  const { queuePrint, printNow, PrintArea } = useKitchenTicketPrint();
 
   useEffect(() => {
     getSettings()
@@ -108,7 +110,7 @@ export default function DeliveryPage() {
     setBusyId(order.id);
     setError('');
     try {
-      await confirmPublicOrder(order.id);
+      const confirmed = await confirmPublicOrder(order.id);
       notifyCustomerByWhatsApp(
         'COOKING',
         order.customerPhone,
@@ -116,6 +118,7 @@ export default function DeliveryPage() {
         restaurantName,
       );
       await copyDeliveryWhatsAppMessage(order);
+      queuePrint(confirmed);
       await load(true);
     } catch (e) {
       setError(getErrorMessage(e));
@@ -251,6 +254,11 @@ export default function DeliveryPage() {
                       isJefa={userIsJefa}
                       onAction={handleAction}
                       onCancelled={() => load(true)}
+                      onPrint={
+                        canPrintKitchenTicket(order)
+                          ? () => printNow(order)
+                          : undefined
+                      }
                     />
                   ))}
                 </div>
@@ -270,6 +278,8 @@ export default function DeliveryPage() {
           onConfirm={() => void runConfirm(proofReviewOrder)}
         />
       )}
+
+      {PrintArea}
     </div>
   );
 }

@@ -50,13 +50,34 @@ export async function apiFetch<T>(
   }
 
   const base = getApiUrl();
+  const requestUrl = `${base}${path}`;
   let response: Response;
   try {
-    response = await fetch(`${base}${path}`, {
+    response = await fetch(requestUrl, {
       ...options,
       headers,
     });
   } catch {
+    // #region agent log
+    if (path.includes('/public/menu')) {
+      fetch('http://127.0.0.1:7395/ingest/9852dbd0-8392-43f5-8cd2-28f242792116', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Debug-Session-Id': '228918',
+        },
+        body: JSON.stringify({
+          sessionId: '228918',
+          runId: 'pre-fix',
+          hypothesisId: 'C',
+          location: 'api-client.ts:apiFetch',
+          message: 'public menu fetch network error',
+          data: { path, base, requestUrl },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+    }
+    // #endregion
     throw { message: 'Sin conexión con el servidor', statusCode: 0 };
   }
 
@@ -65,6 +86,37 @@ export async function apiFetch<T>(
       message: 'Error de conexión con el servidor',
       statusCode: response.status,
     }));
+    // #region agent log
+    if (path.includes('/public/menu')) {
+      fetch('http://127.0.0.1:7395/ingest/9852dbd0-8392-43f5-8cd2-28f242792116', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Debug-Session-Id': '228918',
+        },
+        body: JSON.stringify({
+          sessionId: '228918',
+          runId: 'pre-fix',
+          hypothesisId: response.status === 404 ? 'A-B-E' : 'C-D',
+          location: 'api-client.ts:apiFetch',
+          message: 'public menu fetch HTTP error',
+          data: {
+            path,
+            base,
+            requestUrl,
+            status: response.status,
+            errorMessage:
+              typeof error.message === 'string'
+                ? error.message
+                : Array.isArray(error.message)
+                  ? error.message[0]
+                  : null,
+          },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+    }
+    // #endregion
     throw error;
   }
 

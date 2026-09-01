@@ -22,11 +22,13 @@ import {
   PAYMENT_METHOD_LABELS,
   getOrderSummary,
   canChargeOrder,
+  canPrintKitchenTicket,
   isQrPublicOrder,
   type Order,
 } from '@/types/orders';
 import { useAuth } from '@/hooks/useAuth';
 import { isJefa } from '@/lib/auth';
+import { useKitchenTicketPrint } from '@/hooks/useKitchenTicketPrint';
 
 export default function EntrantesPage() {
   const { user } = useAuth();
@@ -38,6 +40,7 @@ export default function EntrantesPage() {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [proofReviewOrder, setProofReviewOrder] = useState<Order | null>(null);
   const [restaurantName, setRestaurantName] = useState('Mi Restaurante');
+  const { queuePrint, printNow, PrintArea } = useKitchenTicketPrint();
 
   useEffect(() => {
     getSettings()
@@ -91,8 +94,9 @@ export default function EntrantesPage() {
     setConfirmingId(order.id);
     setError('');
     try {
-      await confirmPublicOrder(order.id);
+      const confirmed = await confirmPublicOrder(order.id);
       await load(true);
+      queuePrint(confirmed);
       notifyCustomerByWhatsApp(
         'COOKING',
         order.customerPhone,
@@ -232,6 +236,15 @@ export default function EntrantesPage() {
                         En cocina
                       </Button>
                     )}
+                    {canPrintKitchenTicket(order) && (
+                      <Button
+                        variant="secondary"
+                        size="md"
+                        onClick={() => printNow(order)}
+                      >
+                        Imprimir ticket
+                      </Button>
+                    )}
                     <Link href={`/pedidos/${order.id}`} className="inline-flex">
                       <Button variant="secondary" size="md">
                         Ver detalle
@@ -281,6 +294,8 @@ export default function EntrantesPage() {
           onConfirm={() => void runConfirm(proofReviewOrder)}
         />
       )}
+
+      {PrintArea}
     </div>
   );
 }

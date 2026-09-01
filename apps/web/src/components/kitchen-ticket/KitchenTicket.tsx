@@ -36,7 +36,7 @@ function getTicketContext(order: Order) {
 }
 
 export function KitchenTicket({ order, copyLabel = 'COCINA' }: KitchenTicketProps) {
-  const { typeLabel, pickupName, mesaName, headline } = getTicketContext(order);
+  const { typeLabel, headline } = getTicketContext(order);
 
   return (
     <article className="kitchen-ticket">
@@ -47,6 +47,15 @@ export function KitchenTicket({ order, copyLabel = 'COCINA' }: KitchenTicketProp
         <p className="ticket-destination">{headline}</p>
         {order.type === 'DELIVERY' && (
           <p className="ticket-type">{typeLabel.toUpperCase()}</p>
+        )}
+        {order.source === 'MENU_PUBLICO' && order.customerPhone && (
+          <p className="ticket-line">Tel: {order.customerPhone}</p>
+        )}
+        {order.type === 'DELIVERY' && order.deliveryAddress && (
+          <p className="ticket-line">Dir: {order.deliveryAddress}</p>
+        )}
+        {order.type === 'DELIVERY' && order.deliveryReference && (
+          <p className="ticket-line">Ref: {order.deliveryReference}</p>
         )}
       </header>
 

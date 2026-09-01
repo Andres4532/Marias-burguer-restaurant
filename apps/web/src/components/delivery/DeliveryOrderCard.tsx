@@ -18,6 +18,7 @@ interface DeliveryOrderCardProps {
   isJefa?: boolean;
   onAction: (order: Order) => void;
   onCancelled?: () => void | Promise<void>;
+  onPrint?: () => void;
 }
 
 export function DeliveryOrderCard({
@@ -26,6 +27,7 @@ export function DeliveryOrderCard({
   isJefa = false,
   onAction,
   onCancelled,
+  onPrint,
 }: DeliveryOrderCardProps) {
   const [copied, setCopied] = useState(false);
   const workflow = getDeliveryWorkflowStep(order);
@@ -149,6 +151,19 @@ export function DeliveryOrderCard({
             </Button>
           </Link>
         </div>
+
+        {onPrint && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="w-full"
+            disabled={busy}
+            onClick={onPrint}
+          >
+            Imprimir ticket
+          </Button>
+        )}
 
         <CancelOrderButton
           order={order}

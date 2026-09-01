@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { CatalogService } from '../catalog/catalog.service';
@@ -10,6 +11,7 @@ import { InMemoryRateLimitService } from '../common/rate-limit/in-memory-rate-li
 
 @Injectable()
 export class PublicMenuService {
+  private readonly logger = new Logger(PublicMenuService.name);
   private readonly maxOrders = 5;
   private readonly windowMs = 10 * 60 * 1000;
   private readonly maxProofUploads = 10;
@@ -70,11 +72,47 @@ export class PublicMenuService {
   async assertMenuAvailable(slug: string) {
     const settings = await this.settingsService.getBySlug(slug);
 
+    // #region agent log
+    const availabilityMessage = settings
+      ? this.settingsService.getMenuAvailabilityMessage(settings)
+      : null;
+    const debugPayload = {
+      sessionId: '228918',
+      runId: 'pre-fix',
+      hypothesisId: settings ? (availabilityMessage ? 'B-E' : 'OK') : 'A',
+      location: 'public-menu.service.ts:assertMenuAvailable',
+      message: 'public menu availability check',
+      data: {
+        requestedSlug: slug,
+        settingsFound: Boolean(settings),
+        configuredSlug: settings?.slug ?? null,
+        publicMenuEnabled: settings?.publicMenuEnabled ?? null,
+        openTime: settings?.publicMenuOpenTime ?? null,
+        closeTime: settings?.publicMenuCloseTime ?? null,
+        rejectReason: !settings
+          ? 'slug_not_found'
+          : availabilityMessage ?? null,
+      },
+      timestamp: Date.now(),
+    };
+    this.logger.warn(
+      `[debug-228918] ${JSON.stringify(debugPayload.data)}`,
+    );
+    fetch('http://127.0.0.1:7395/ingest/9852dbd0-8392-43f5-8cd2-28f242792116', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Debug-Session-Id': '228918',
+      },
+      body: JSON.stringify(debugPayload),
+    }).catch(() => {});
+    // #endregion
+
     if (!settings) {
       throw new NotFoundException('Menú no disponible');
     }
 
-    const closedMessage = this.settingsService.getMenuAvailabilityMessage(settings);
+    const closedMessage = availabilityMessage;
     if (closedMessage) {
       throw new NotFoundException(closedMessage);
     }
