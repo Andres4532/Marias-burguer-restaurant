@@ -194,18 +194,6 @@ export function canChargeOrder(order: Order): boolean {
   return ['PENDIENTE', 'EN_COCINA', 'LISTO'].includes(order.status);
 }
 
-/** Ticket cocina/caja: cobrados o menú app ya confirmado en cocina. */
-export function canPrintKitchenTicket(order: Order): boolean {
-  if (order.status === 'CANCELADO' || order.status === 'PENDIENTE_CONFIRMACION') {
-    return false;
-  }
-  if (order.payment) return true;
-  return (
-    order.source === 'MENU_PUBLICO' &&
-    ['EN_COCINA', 'LISTO', 'ENTREGADO'].includes(order.status)
-  );
-}
-
 export function canCancelOrder(order: Order, isJefa: boolean): boolean {
   if (order.status === 'CANCELADO') {
     return false;

@@ -24,7 +24,7 @@ import { getSettings } from '@/lib/settings';
 import {
   PaymentProofConfirmModal,
 } from '@/components/orders/PaymentProofConfirmModal';
-import { isQrPublicOrder, canPrintKitchenTicket, type Order } from '@/types/orders';
+import { isQrPublicOrder, type Order } from '@/types/orders';
 import { useAuth } from '@/hooks/useAuth';
 import { isJefa } from '@/lib/auth';
 import { useKitchenTicketPrint } from '@/hooks/useKitchenTicketPrint';
@@ -64,7 +64,7 @@ export default function DeliveryPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [proofReviewOrder, setProofReviewOrder] = useState<Order | null>(null);
   const [restaurantName, setRestaurantName] = useState('Mi Restaurante');
-  const { queuePrint, printNow, PrintArea } = useKitchenTicketPrint();
+  const { printNow, PrintArea } = useKitchenTicketPrint();
 
   useEffect(() => {
     getSettings()
@@ -110,7 +110,7 @@ export default function DeliveryPage() {
     setBusyId(order.id);
     setError('');
     try {
-      const confirmed = await confirmPublicOrder(order.id);
+      await confirmPublicOrder(order.id);
       notifyCustomerByWhatsApp(
         'COOKING',
         order.customerPhone,
@@ -118,7 +118,6 @@ export default function DeliveryPage() {
         restaurantName,
       );
       await copyDeliveryWhatsAppMessage(order);
-      queuePrint(confirmed);
       await load(true);
     } catch (e) {
       setError(getErrorMessage(e));
@@ -253,12 +252,8 @@ export default function DeliveryPage() {
                       busy={busyId === order.id}
                       isJefa={userIsJefa}
                       onAction={handleAction}
+                      onPrintTicket={printNow}
                       onCancelled={() => load(true)}
-                      onPrint={
-                        canPrintKitchenTicket(order)
-                          ? () => printNow(order)
-                          : undefined
-                      }
                     />
                   ))}
                 </div>

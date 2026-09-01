@@ -7,9 +7,7 @@ import { formatPrice } from '@/lib/catalog';
 import { formatOrderNumber, formatTime } from '@/lib/orders';
 import { copyDeliveryWhatsAppMessage } from '@/lib/delivery-handoff';
 import { getDeliveryWorkflowStep, shouldShowSpeedHandoff } from '@/lib/delivery-workflow';
-import { DeliveryMapLinks } from '@/components/orders/DeliveryMapLinks';
 import { CancelOrderButton } from '@/components/orders/CancelOrderButton';
-import { hasDeliveryCoordinates } from '@/lib/maps';
 import type { Order } from '@/types/orders';
 
 interface DeliveryOrderCardProps {
@@ -17,8 +15,8 @@ interface DeliveryOrderCardProps {
   busy?: boolean;
   isJefa?: boolean;
   onAction: (order: Order) => void;
+  onPrintTicket?: (order: Order) => void;
   onCancelled?: () => void | Promise<void>;
-  onPrint?: () => void;
 }
 
 export function DeliveryOrderCard({
@@ -26,15 +24,11 @@ export function DeliveryOrderCard({
   busy,
   isJefa = false,
   onAction,
+  onPrintTicket,
   onCancelled,
-  onPrint,
 }: DeliveryOrderCardProps) {
   const [copied, setCopied] = useState(false);
   const workflow = getDeliveryWorkflowStep(order);
-  const hasMap = hasDeliveryCoordinates(
-    order.deliveryLatitude,
-    order.deliveryLongitude,
-  );
   const showSpeed = shouldShowSpeedHandoff(order);
 
   const handleCopySpeed = async () => {
@@ -132,38 +126,22 @@ export function DeliveryOrderCard({
           </Button>
         )}
 
-        <div
-          className={`grid gap-2 ${hasMap ? 'grid-cols-2' : 'grid-cols-1'}`}
-        >
-          {hasMap && (
-            <DeliveryMapLinks
-              latitude={order.deliveryLatitude}
-              longitude={order.deliveryLongitude}
-              fullWidth
-            />
-          )}
-          <Link
-            href={`/pedidos/${order.id}`}
-            className={hasMap ? '' : 'col-span-1'}
-          >
-            <Button type="button" variant="secondary" size="sm" className="w-full">
-              Detalle
-            </Button>
-          </Link>
-        </div>
-
-        {onPrint && (
+        <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             className="w-full"
-            disabled={busy}
-            onClick={onPrint}
+            onClick={() => onPrintTicket?.(order)}
           >
             Imprimir ticket
           </Button>
-        )}
+          <Link href={`/pedidos/${order.id}`}>
+            <Button type="button" variant="secondary" size="sm" className="w-full">
+              Detalle
+            </Button>
+          </Link>
+        </div>
 
         <CancelOrderButton
           order={order}

@@ -29,7 +29,6 @@ import {
   getOrderSummary,
   canEditOrder,
   canChargeOrder,
-  canPrintKitchenTicket,
   isQrPublicOrder,
   type Order,
   type OrderStatus,
@@ -362,7 +361,7 @@ export default function PedidoDetallePage() {
                 </p>
               )}
 
-              {canPrintKitchenTicket(order) && order.status !== 'ENTREGADO' && (
+              {isPaid && order.status !== 'CANCELADO' && order.status !== 'ENTREGADO' && (
                 <>
                   <Button
                     variant="secondary"

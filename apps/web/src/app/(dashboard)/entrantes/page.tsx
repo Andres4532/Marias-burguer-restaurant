@@ -22,7 +22,6 @@ import {
   PAYMENT_METHOD_LABELS,
   getOrderSummary,
   canChargeOrder,
-  canPrintKitchenTicket,
   isQrPublicOrder,
   type Order,
 } from '@/types/orders';
@@ -40,7 +39,7 @@ export default function EntrantesPage() {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [proofReviewOrder, setProofReviewOrder] = useState<Order | null>(null);
   const [restaurantName, setRestaurantName] = useState('Mi Restaurante');
-  const { queuePrint, printNow, PrintArea } = useKitchenTicketPrint();
+  const { printNow, PrintArea } = useKitchenTicketPrint();
 
   useEffect(() => {
     getSettings()
@@ -94,9 +93,8 @@ export default function EntrantesPage() {
     setConfirmingId(order.id);
     setError('');
     try {
-      const confirmed = await confirmPublicOrder(order.id);
+      await confirmPublicOrder(order.id);
       await load(true);
-      queuePrint(confirmed);
       notifyCustomerByWhatsApp(
         'COOKING',
         order.customerPhone,
@@ -236,15 +234,13 @@ export default function EntrantesPage() {
                         En cocina
                       </Button>
                     )}
-                    {canPrintKitchenTicket(order) && (
-                      <Button
-                        variant="secondary"
-                        size="md"
-                        onClick={() => printNow(order)}
-                      >
-                        Imprimir ticket
-                      </Button>
-                    )}
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => printNow(order)}
+                    >
+                      Imprimir ticket
+                    </Button>
                     <Link href={`/pedidos/${order.id}`} className="inline-flex">
                       <Button variant="secondary" size="md">
                         Ver detalle
