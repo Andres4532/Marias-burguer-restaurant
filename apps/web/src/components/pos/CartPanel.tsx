@@ -27,7 +27,7 @@ export function CartPanel({
   getMaxQuantity,
 }: CartPanelProps) {
   return (
-    <div className="flex flex-col h-full min-h-0 flex-1">
+    <div className="flex flex-col h-full min-h-0">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-extrabold text-foreground text-lg">
@@ -49,13 +49,13 @@ export function CartPanel({
       </div>
 
       {cart.items.length === 0 ? (
-        <div className="flex-1 py-10 text-center min-h-0">
+        <div className="flex-1 py-10 text-center min-h-0 overflow-hidden">
           <p className="text-sm text-text-secondary">
             Toca un producto para agregarlo al pedido
           </p>
         </div>
       ) : (
-        <div className="space-y-3 flex-1 overflow-y-auto min-h-0 pr-1">
+        <div className="space-y-3 flex-1 min-h-0 overflow-hidden pr-1">
           {cart.items.map((item) => {
             const unit = cart.unitPrice(item);
             return (
@@ -139,32 +139,30 @@ export function CartPanel({
               </div>
             );
           })}
-
-          {(cart.orderType === 'MESA' || cart.orderType === 'PARA_LLEVAR') && (
-            <div className="pt-1">
-              <Input
-                label={
-                  cart.orderType === 'MESA'
-                    ? 'Nombre por el que llaman'
-                    : 'Nombre para recojo'
-                }
-                placeholder="Ej: Juan Pérez"
-                value={cart.customerName}
-                onChange={(e) => cart.setCustomerName(e.target.value)}
-              />
-            </div>
-          )}
-
-          <Input
-            label="Notas del pedido"
-            placeholder="Ej: sin cebolla"
-            value={cart.orderNotes}
-            onChange={(e) => cart.setOrderNotes(e.target.value)}
-          />
         </div>
       )}
 
-      <div className="mt-3 pt-3 border-t border-border space-y-3 shrink-0 bg-card">
+      <div className="mt-4 pt-4 border-t border-border space-y-3 shrink-0">
+        {(cart.orderType === 'MESA' || cart.orderType === 'PARA_LLEVAR') && (
+          <Input
+            label={
+              cart.orderType === 'MESA'
+                ? 'Nombre por el que llaman'
+                : 'Nombre para recojo'
+            }
+            placeholder="Ej: Juan Pérez"
+            value={cart.customerName}
+            onChange={(e) => cart.setCustomerName(e.target.value)}
+          />
+        )}
+
+        <Input
+          label="Notas del pedido"
+          placeholder="Ej: sin cebolla"
+          value={cart.orderNotes}
+          onChange={(e) => cart.setOrderNotes(e.target.value)}
+        />
+
         <div className="flex justify-between items-center">
           <span className="font-bold text-foreground">Total</span>
           <span className="text-2xl font-extrabold text-primary">

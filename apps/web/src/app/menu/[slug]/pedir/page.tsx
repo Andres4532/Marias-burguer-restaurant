@@ -457,8 +457,8 @@ export default function PublicMenuOrderPage() {
           </div>
 
           <div className="hidden lg:block min-w-0">
-            <Card className="sticky top-24 h-[calc(100vh-8rem)] max-h-[calc(100vh-8rem)] overflow-hidden flex flex-col" padding="lg">
-              <div className="shrink-0 mb-3">{customerFields}</div>
+            <Card className="sticky top-24" padding="lg">
+              {customerFields}
               <CartPanel
                 cart={cart}
                 error={error}

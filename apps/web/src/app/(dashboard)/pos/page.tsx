@@ -182,14 +182,16 @@ export default function PosPage() {
   const currentCategory = catalog.find((c) => c.id === activeCategory);
 
   return (
-    <div className="pb-24 lg:pb-0">
-      <PageHeader
-        title="Nuevo pedido"
-        description="Selecciona tipo de pedido y productos"
-      />
+    <div className="pb-24 lg:pb-0 xl:flex xl:h-[calc(100dvh-7.5rem)] xl:min-h-0 xl:flex-col xl:overflow-hidden">
+      <div className="shrink-0">
+        <PageHeader
+          title="Nuevo pedido"
+          description="Selecciona tipo de pedido y productos"
+        />
+      </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6">
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6 xl:min-h-0 xl:flex-1 xl:overflow-hidden">
+        <div className="space-y-4 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
           <Card>
             <p className="text-sm font-bold text-foreground mb-3">
               Tipo de pedido
@@ -315,7 +317,7 @@ export default function PosPage() {
           )}
         </div>
 
-        <Card className="hidden xl:flex xl:flex-col h-[calc(100vh-8rem)] max-h-[calc(100vh-8rem)] sticky top-24 overflow-hidden">
+        <Card className="hidden xl:flex xl:h-full xl:min-h-0 xl:flex-col xl:overflow-hidden">
           <CartPanel
             cart={cart}
             error={error}
