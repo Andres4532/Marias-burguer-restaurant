@@ -10,12 +10,15 @@ import {
 } from 'react';
 import { subscribeEntrantesStream } from '@/lib/entrantes-stream';
 import { getOrders } from '@/lib/orders';
+import type { Order } from '@/types/orders';
 import {
   playNewOrderAlert,
   requestNotificationPermission,
   showNewOrderNotification,
   unlockAudio,
 } from '@/lib/notifications';
+
+const PENDING_SYNC_MS = 12000;
 
 interface EntrantesAlertsContextValue {
   live: boolean;
@@ -48,6 +51,8 @@ export function EntrantesAlertsProvider({
   const [newOrderCount, setNewOrderCount] = useState(0);
   const [deliveryNewCount, setDeliveryNewCount] = useState(0);
   const knownIds = useRef(new Set<string>());
+  const seededRef = useRef(false);
+  const syncingRef = useRef(false);
 
   const resetRecojoNewCount = useCallback(() => {
     setNewOrderCount(0);
@@ -85,13 +90,81 @@ export function EntrantesAlertsProvider({
     };
   }, []);
 
+  const alertForOrder = useCallback(
+    (order: {
+      id: string;
+      orderNumber: number;
+      type?: string;
+      source?: string;
+      customerName?: string | null;
+    }) => {
+      if (order.source && order.source !== 'MENU_PUBLICO') return;
+      if (knownIds.current.has(order.id)) return;
+
+      knownIds.current.add(order.id);
+      playNewOrderAlert();
+      showNewOrderNotification(
+        order.orderNumber,
+        order.customerName ?? undefined,
+        order.type === 'DELIVERY' ? 'DELIVERY' : 'PARA_LLEVAR',
+      );
+
+      if (order.type === 'DELIVERY') {
+        setDeliveryNewCount((count) => count + 1);
+      } else {
+        setNewOrderCount((count) => count + 1);
+      }
+    },
+    [],
+  );
+
+  const syncPendingOrders = useCallback(async () => {
+    if (syncingRef.current) return;
+    syncingRef.current = true;
+    try {
+      const orders = await getOrders(
+        'PENDIENTE_CONFIRMACION',
+        true,
+        'MENU_PUBLICO',
+      );
+      const notify = seededRef.current;
+      seededRef.current = true;
+
+      orders.forEach((order: Order) => {
+        if (notify) {
+          alertForOrder(order);
+          return;
+        }
+        knownIds.current.add(order.id);
+      });
+    } catch {
+      // El stream SSE sigue siendo la vía principal.
+    } finally {
+      syncingRef.current = false;
+    }
+  }, [alertForOrder]);
+
   useEffect(() => {
-    void getOrders('PENDIENTE_CONFIRMACION', true, 'MENU_PUBLICO')
-      .then((orders) => {
-        orders.forEach((order) => knownIds.current.add(order.id));
-      })
-      .catch(() => {});
-  }, []);
+    void syncPendingOrders();
+  }, [syncPendingOrders]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void syncPendingOrders();
+    }, PENDING_SYNC_MS);
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void syncPendingOrders();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [syncPendingOrders]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,38 +174,22 @@ export function EntrantesAlertsProvider({
     const connect = async () => {
       try {
         setLive(true);
+        void syncPendingOrders();
         await subscribeEntrantesStream((event) => {
           if (event.type === 'ping') return;
 
           if (event.type === 'new_order' && event.order) {
-            if (event.order.source && event.order.source !== 'MENU_PUBLICO') {
-              return;
-            }
-
-            const isNew = !knownIds.current.has(event.order.id);
-            knownIds.current.add(event.order.id);
-
-            if (isNew) {
-              playNewOrderAlert();
-              showNewOrderNotification(
-                event.order.orderNumber,
-                event.order.customerName ?? undefined,
-                event.order.type === 'DELIVERY' ? 'DELIVERY' : 'PARA_LLEVAR',
-              );
-
-              if (event.order.type === 'DELIVERY') {
-                setDeliveryNewCount((count) => count + 1);
-              } else {
-                setNewOrderCount((count) => count + 1);
-              }
-            }
+            alertForOrder(event.order);
           }
         }, controller.signal);
       } catch {
-        if (active) {
-          setLive(false);
-          reconnectTimer = setTimeout(connect, 5000);
-        }
+        // El stream también se reabre si Render lo cierra en silencio.
+      }
+
+      if (active) {
+        setLive(false);
+        void syncPendingOrders();
+        reconnectTimer = setTimeout(connect, 5000);
       }
     };
 
@@ -143,7 +200,7 @@ export function EntrantesAlertsProvider({
       controller.abort();
       if (reconnectTimer) clearTimeout(reconnectTimer);
     };
-  }, []);
+  }, [alertForOrder, syncPendingOrders]);
 
   return (
     <EntrantesAlertsContext.Provider
