@@ -27,7 +27,7 @@ export function CartPanel({
   getMaxQuantity,
 }: CartPanelProps) {
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col h-full">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-extrabold text-foreground text-lg">
@@ -49,13 +49,13 @@ export function CartPanel({
       </div>
 
       {cart.items.length === 0 ? (
-        <div className="flex-1 py-10 text-center min-h-0 overflow-hidden">
+        <div className="flex-1 py-10 text-center">
           <p className="text-sm text-text-secondary">
             Toca un producto para agregarlo al pedido
           </p>
         </div>
       ) : (
-        <div className="space-y-3 flex-1 min-h-0 overflow-hidden pr-1">
+        <div className="space-y-3 flex-1 overflow-y-auto min-h-0 pr-1">
           {cart.items.map((item) => {
             const unit = cart.unitPrice(item);
             return (
