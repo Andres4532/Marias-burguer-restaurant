@@ -183,13 +183,22 @@ export default function PosPage() {
 
   return (
     <div className="pb-24 lg:pb-0">
-      <PageHeader
-        title="Nuevo pedido"
-        description="Selecciona tipo de pedido y productos"
-      />
+      <div className="xl:hidden">
+        <PageHeader
+          title="Nuevo pedido"
+          description="Selecciona tipo de pedido y productos"
+        />
+      </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
         <div className="space-y-4">
+          <div className="hidden xl:block">
+            <PageHeader
+              title="Nuevo pedido"
+              description="Selecciona tipo de pedido y productos"
+            />
+          </div>
+
           <Card>
             <p className="text-sm font-bold text-foreground mb-3">
               Tipo de pedido
@@ -315,7 +324,7 @@ export default function PosPage() {
           )}
         </div>
 
-        <Card className="hidden xl:flex xl:flex-col sticky top-24 self-start w-full max-h-[calc(100dvh-7.5rem)] overflow-hidden">
+        <Card className="hidden xl:flex xl:flex-col sticky top-16 self-start w-full max-h-[calc(100dvh-4.5rem)] overflow-hidden">
           <CartPanel
             cart={cart}
             error={error}
