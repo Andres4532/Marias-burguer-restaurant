@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { getErrorMessage } from '@/lib/catalog';
 import { updateOrderStatus } from '@/lib/orders';
+import { notifyCustomerByWhatsApp } from '@/lib/customer-notify';
+import { getSettings } from '@/lib/settings';
 import { canCancelOrder, type Order } from '@/types/orders';
 
 export function getCancelOrderConfirmMessage(order: Order): string {
@@ -42,6 +44,21 @@ export function CancelOrderButton({
     setBusy(true);
     try {
       await updateOrderStatus(order.id, 'CANCELADO');
+      if (order.customerPhone) {
+        let restaurantName = 'Mi Restaurante';
+        try {
+          const settings = await getSettings();
+          restaurantName = settings.name;
+        } catch {
+          // Se usa el nombre por defecto.
+        }
+        notifyCustomerByWhatsApp(
+          'CANCELLED',
+          order.customerPhone,
+          order.orderNumber,
+          restaurantName,
+        );
+      }
       await onCancelled?.();
     } catch (e) {
       alert(getErrorMessage(e));

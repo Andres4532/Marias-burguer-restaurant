@@ -1,6 +1,6 @@
 import { formatOrderNumber } from '@/lib/orders';
 
-export type CustomerWhatsAppNotifyKind = 'COOKING' | 'ON_THE_WAY';
+export type CustomerWhatsAppNotifyKind = 'COOKING' | 'ON_THE_WAY' | 'CANCELLED';
 
 const DEFAULT_RESTAURANT_NAME = 'Mi Restaurante';
 
@@ -49,7 +49,9 @@ export function buildCustomerWhatsAppUrl(
   const message =
     kind === 'COOKING'
       ? `¡Hola! Tu pedido ${orderLabel} en ${place} fue confirmado y ya se está preparando. 🍔`
-      : `¡Hola! Tu pedido ${orderLabel} en ${place} ya salió en delivery y va en camino hacia ti. 🛵`;
+      : kind === 'ON_THE_WAY'
+        ? `¡Hola! Tu pedido ${orderLabel} en ${place} ya salió en delivery y va en camino hacia ti. 🛵`
+        : `¡Hola! Tu pedido ${orderLabel} en ${place} fue cancelado. Si tienes dudas, responde este mensaje.`;
 
   return buildWhatsAppUrl(phone, message);
 }
