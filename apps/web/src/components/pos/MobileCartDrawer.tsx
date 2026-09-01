@@ -59,8 +59,8 @@ export function MobileCartDrawer({
           ×
         </button>
         <div
-          className={`flex flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain ${
-            wide ? 'p-5 sm:p-6 pt-2 pb-6' : 'p-4 pt-2 pb-6'
+          className={`flex flex-col flex-1 min-h-0 overflow-hidden ${
+            wide ? 'p-5 sm:p-6 pt-2 pb-4' : 'p-4 pt-2 pb-4'
           }`}
         >
           {error && (

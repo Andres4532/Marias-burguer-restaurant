@@ -300,7 +300,7 @@ export default function EditarPedidoPage() {
           )}
         </div>
 
-        <Card className="hidden xl:block h-fit sticky top-24">
+        <Card className="hidden xl:flex xl:flex-col h-[calc(100vh-8rem)] max-h-[calc(100vh-8rem)] sticky top-24 overflow-hidden">
           <CartPanel
             cart={cart}
             error={error}
