@@ -10,7 +10,6 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { parseISO } from 'date-fns';
 
 const MAX_RANGE_DAYS = 93;
-const TOP_PRODUCTS_LIMIT = 10;
 
 type ReportGranularity = 'day' | 'month';
 
@@ -194,7 +193,6 @@ export class ReportsService {
 
     const topProducts = Array.from(productMap.values())
       .sort((a, b) => b.quantity - a.quantity || b.total - a.total)
-      .slice(0, TOP_PRODUCTS_LIMIT)
       .map((p) => ({
         ...p,
         total: Math.round(p.total * 100) / 100,

@@ -123,7 +123,7 @@ export async function downloadReportPdf(
   }
 
   if (report.topProducts.length > 0) {
-    y = writeLine(doc, 'TOP PRODUCTOS', y, { size: 12, bold: true });
+    y = writeLine(doc, 'PRODUCTOS VENDIDOS', y, { size: 12, bold: true });
     report.topProducts.forEach((product, index) => {
       y = writeLine(
         doc,

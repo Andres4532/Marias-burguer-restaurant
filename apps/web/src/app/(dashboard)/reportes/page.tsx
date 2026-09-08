@@ -355,40 +355,53 @@ export default function ReportesPage() {
             </Card>
 
             <Card padding="lg">
-              <h3 className="text-lg font-extrabold text-foreground mb-4">
-                Top productos vendidos
-              </h3>
+              <div className="flex items-baseline justify-between gap-3 mb-1">
+                <h3 className="text-lg font-extrabold text-foreground">
+                  Productos vendidos
+                </h3>
+                {report.topProducts.length > 0 && (
+                  <span className="text-xs font-bold text-text-secondary shrink-0">
+                    {report.topProducts.length} producto
+                    {report.topProducts.length !== 1 ? 's' : ''}
+                  </span>
+                )}
+              </div>
 
               {report.topProducts.length === 0 ? (
-                <p className="text-sm text-text-secondary">
+                <p className="text-sm text-text-secondary mt-3">
                   Sin productos vendidos en este período.
                 </p>
               ) : (
-                <div className="space-y-3">
-                  {report.topProducts.map((product, index) => (
-                    <div
-                      key={product.productId}
-                      className="flex items-center justify-between rounded-xl bg-background border border-border p-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm font-extrabold">
-                          {index + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-bold text-foreground truncate">
-                            {product.productName}
-                          </p>
-                          <p className="text-xs text-text-secondary">
-                            {product.quantity} unidades
-                          </p>
+                <>
+                  <p className="text-sm text-text-secondary mb-4">
+                    Ordenados por unidades vendidas · desliza para ver todos
+                  </p>
+                  <div className="max-h-[26rem] overflow-y-auto pr-1 -mr-1 space-y-3">
+                    {report.topProducts.map((product, index) => (
+                      <div
+                        key={product.productId}
+                        className="flex items-center justify-between rounded-xl bg-background border border-border p-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm font-extrabold">
+                            {index + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-foreground truncate">
+                              {product.productName}
+                            </p>
+                            <p className="text-xs text-text-secondary">
+                              {product.quantity} unidades
+                            </p>
+                          </div>
                         </div>
+                        <p className="font-extrabold text-foreground shrink-0 ml-3">
+                          {formatPrice(product.total)}
+                        </p>
                       </div>
-                      <p className="font-extrabold text-foreground shrink-0 ml-3">
-                        {formatPrice(product.total)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                </>
               )}
             </Card>
           </div>

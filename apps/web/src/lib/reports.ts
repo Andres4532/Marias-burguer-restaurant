@@ -180,7 +180,7 @@ export function buildReportSummary(
   }
 
   if (report.topProducts.length > 0) {
-    lines.push('', 'Top productos:');
+    lines.push('', 'Productos vendidos:');
     report.topProducts.forEach((p, i) => {
       lines.push(
         `${i + 1}. ${p.productName} — ${p.quantity} uds — ${formatPrice(p.total)}`,
