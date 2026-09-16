@@ -1,6 +1,6 @@
 import { apiFetch } from './api-client';
 import { getToken } from './auth';
-import type { PaymentMethod } from '@/types/orders';
+import { ORDER_TYPE_LABELS, type PaymentMethod, type OrderType } from '@/types/orders';
 
 export interface SalesReport {
   from: string;
@@ -17,6 +17,10 @@ export interface SalesReport {
   byMethod: Array<{
     method: PaymentMethod;
     total: number;
+    count: number;
+  }>;
+  byOrderType: Array<{
+    type: OrderType;
     count: number;
   }>;
   dailySeries: Array<{
@@ -159,6 +163,12 @@ export function buildReportSummary(
     ...report.byMethod.map(
       (m) =>
         `- ${m.method}: ${formatPrice(m.total)} (${m.count} cobro${m.count !== 1 ? 's' : ''})`,
+    ),
+    '',
+    'Por tipo de pedido:',
+    ...report.byOrderType.map(
+      (t) =>
+        `- ${ORDER_TYPE_LABELS[t.type]}: ${t.count} pedido${t.count !== 1 ? 's' : ''}`,
     ),
   ];
 

@@ -2,7 +2,7 @@ import {
   Injectable,
   BadRequestException,
 } from '@nestjs/common';
-import { PaymentMethod, PaymentStatus, OrderStatus } from '@prisma/client';
+import { PaymentMethod, PaymentStatus, OrderStatus, OrderType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { toNumber } from '../common/utils/decimal.util';
 import { TimezoneService } from '../common/timezone/timezone.service';
@@ -87,6 +87,15 @@ export class ReportsService {
 
     const paidOrderIds = new Set(payments.map((p) => p.orderId));
 
+    // Monto realmente cobrado por pedido (incluye descuento manual en caja).
+    const paidAmountByOrder = new Map<string, number>();
+    for (const p of payments) {
+      paidAmountByOrder.set(
+        p.orderId,
+        (paidAmountByOrder.get(p.orderId) ?? 0) + toNumber(p.amount),
+      );
+    }
+
     const ordersInRange = await this.prisma.order.count({
       where: {
         createdAt: { gte: start, lte: end },
@@ -100,6 +109,24 @@ export class ReportsService {
         status: OrderStatus.CANCELADO,
       },
     });
+
+    const orderTypeGroups = await this.prisma.order.groupBy({
+      by: ['type'],
+      where: {
+        createdAt: { gte: start, lte: end },
+        ...activeOrderFilter,
+      },
+      _count: true,
+    });
+    const orderTypeCounts = new Map(
+      orderTypeGroups.map((g) => [g.type, g._count]),
+    );
+    const byOrderType = (
+      [OrderType.MESA, OrderType.PARA_LLEVAR, OrderType.DELIVERY] as const
+    ).map((type) => ({
+      type,
+      count: orderTypeCounts.get(type) ?? 0,
+    }));
 
     const byMethod = (
       [PaymentMethod.EFECTIVO, PaymentMethod.QR] as const
@@ -163,12 +190,23 @@ export class ReportsService {
         },
       },
       select: {
+        orderId: true,
         productId: true,
         productName: true,
         quantity: true,
         lineTotal: true,
       },
     });
+
+    // Suma de lineTotals (precio de lista) por pedido, para prorratear el
+    // descuento manual de caja sobre cada producto.
+    const lineTotalByOrder = new Map<string, number>();
+    for (const item of orderItems) {
+      lineTotalByOrder.set(
+        item.orderId,
+        (lineTotalByOrder.get(item.orderId) ?? 0) + toNumber(item.lineTotal),
+      );
+    }
 
     const productMap = new Map<
       string,
@@ -178,15 +216,24 @@ export class ReportsService {
     for (const item of orderItems) {
       const existing = productMap.get(item.productId);
       const lineTotal = toNumber(item.lineTotal);
+      const orderLineTotal = lineTotalByOrder.get(item.orderId) ?? 0;
+      const paidAmount = paidAmountByOrder.get(item.orderId);
+      // Factor de descuento: cobrado / precio de lista del pedido. Es 1 cuando
+      // no hubo descuento manual en caja.
+      const discountFactor =
+        paidAmount != null && orderLineTotal > 0
+          ? paidAmount / orderLineTotal
+          : 1;
+      const adjustedTotal = lineTotal * discountFactor;
       if (existing) {
         existing.quantity += item.quantity;
-        existing.total += lineTotal;
+        existing.total += adjustedTotal;
       } else {
         productMap.set(item.productId, {
           productId: item.productId,
           productName: item.productName,
           quantity: item.quantity,
-          total: lineTotal,
+          total: adjustedTotal,
         });
       }
     }
@@ -213,6 +260,7 @@ export class ReportsService {
       cancelledOrderCount,
       pendingOrderCount: pendingOrders,
       byMethod,
+      byOrderType,
       dailySeries: granularity === 'day' ? series : [],
       monthlySeries: granularity === 'month' ? series : [],
       topProducts,

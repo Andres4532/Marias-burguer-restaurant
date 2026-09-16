@@ -21,7 +21,7 @@ import {
 } from '@/lib/reports';
 import { downloadReportPdf } from '@/lib/export-report-pdf';
 import { formatPrice, getErrorMessage } from '@/lib/catalog';
-import { PAYMENT_METHOD_LABELS } from '@/types/orders';
+import { PAYMENT_METHOD_LABELS, ORDER_TYPE_LABELS } from '@/types/orders';
 
 type Preset = 'today' | 'week' | 'month' | 'year' | 'custom';
 
@@ -143,7 +143,12 @@ export default function ReportesPage() {
 
   const handleExport = () => {
     if (!report) return;
-    void downloadReportPdf(report, formatPrice, PAYMENT_METHOD_LABELS);
+    void downloadReportPdf(
+      report,
+      formatPrice,
+      PAYMENT_METHOD_LABELS,
+      ORDER_TYPE_LABELS,
+    );
   };
 
   const chartSeries =
@@ -309,6 +314,50 @@ export default function ReportesPage() {
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <Card padding="lg">
               <h3 className="text-lg font-extrabold text-foreground mb-4">
+                Pedidos por tipo
+              </h3>
+
+              {report.orderCount === 0 ? (
+                <p className="text-sm text-text-secondary">
+                  No hay pedidos en este período.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {report.byOrderType.map((item) => {
+                    const pct =
+                      report.orderCount > 0
+                        ? Math.round((item.count / report.orderCount) * 100)
+                        : 0;
+                    return (
+                      <div key={item.type}>
+                        <div className="flex justify-between items-center mb-1.5">
+                          <span className="text-sm font-bold text-foreground">
+                            {item.type === 'MESA'
+                              ? '🍽️'
+                              : item.type === 'PARA_LLEVAR'
+                                ? '🥡'
+                                : '🛵'}{' '}
+                            {ORDER_TYPE_LABELS[item.type]}
+                          </span>
+                          <span className="text-sm font-extrabold text-foreground">
+                            {item.count} pedido{item.count !== 1 ? 's' : ''}
+                          </span>
+                        </div>
+                        <div className="h-3 bg-background rounded-full overflow-hidden border border-border">
+                          <div
+                            className="h-full bg-primary rounded-full transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+
+            <Card padding="lg">
+              <h3 className="text-lg font-extrabold text-foreground mb-4">
                 Métodos de pago
               </h3>
 
@@ -353,7 +402,9 @@ export default function ReportesPage() {
                 </div>
               )}
             </Card>
+          </div>
 
+          <div className="grid grid-cols-1 gap-6">
             <Card padding="lg">
               <div className="flex items-baseline justify-between gap-3 mb-1">
                 <h3 className="text-lg font-extrabold text-foreground">

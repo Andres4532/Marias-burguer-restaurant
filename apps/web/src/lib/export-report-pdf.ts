@@ -46,6 +46,7 @@ export async function downloadReportPdf(
   report: SalesReport,
   formatPrice: (n: number) => string,
   paymentLabels: Record<string, string>,
+  orderTypeLabels: Record<string, string>,
 ) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -93,6 +94,19 @@ export async function downloadReportPdf(
       y = writeLine(
         doc,
         `- ${label}: ${formatPrice(item.total)} (${item.count} cobro${item.count !== 1 ? 's' : ''})`,
+        y,
+      );
+    }
+    y += 4;
+  }
+
+  if (report.byOrderType.length > 0) {
+    y = writeLine(doc, 'TIPO DE PEDIDO', y, { size: 12, bold: true });
+    for (const item of report.byOrderType) {
+      const label = orderTypeLabels[item.type] ?? item.type;
+      y = writeLine(
+        doc,
+        `- ${label}: ${item.count} pedido${item.count !== 1 ? 's' : ''}`,
         y,
       );
     }
