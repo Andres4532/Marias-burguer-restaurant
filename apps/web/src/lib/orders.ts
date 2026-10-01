@@ -31,8 +31,14 @@ export const getOrders = (
   return apiFetch<Order[]>(`/orders?${params}`, {}, token());
 };
 
-export const getEntrantesOrders = () =>
-  getOrders(undefined, true, 'MENU_PUBLICO', undefined, true);
+// Pedidos activos del menú público: los pagados con QR se cobran al confirmar,
+// así que siguen visibles hasta que se entregan (no solo mientras están impagos).
+export const getEntrantesOrders = async () =>
+  (await getOrders(undefined, true, 'MENU_PUBLICO')).filter(
+    (order) =>
+      order.status !== 'CANCELADO' &&
+      !(order.status === 'ENTREGADO' && order.payment),
+  );
 
 export const getMesaOrders = () =>
   getOrders(undefined, true, 'CAJA', 'MESA');

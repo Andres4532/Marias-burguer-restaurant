@@ -8,7 +8,13 @@ import { Card } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/orders/StatusBadge';
 import { CancelOrderButton } from '@/components/orders/CancelOrderButton';
 import { useEntrantesAlerts } from '@/components/entrantes/EntrantesAlertsProvider';
-import { getEntrantesOrders, confirmPublicOrder, formatOrderNumber, formatTime } from '@/lib/orders';
+import {
+  getEntrantesOrders,
+  confirmPublicOrder,
+  updateOrderStatus,
+  formatOrderNumber,
+  formatTime,
+} from '@/lib/orders';
 import { formatPrice, getErrorMessage } from '@/lib/catalog';
 import {
   notifyCustomerByWhatsApp,
@@ -24,6 +30,7 @@ import {
   canChargeOrder,
   isQrPublicOrder,
   type Order,
+  type OrderStatus,
 } from '@/types/orders';
 import { useAuth } from '@/hooks/useAuth';
 import { isJefa } from '@/lib/auth';
@@ -106,6 +113,19 @@ export default function EntrantesPage() {
     } finally {
       setConfirmingId(null);
       setProofReviewOrder(null);
+    }
+  };
+
+  const runStatusChange = async (order: Order, status: OrderStatus) => {
+    setConfirmingId(order.id);
+    setError('');
+    try {
+      await updateOrderStatus(order.id, status);
+      await load(true);
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setConfirmingId(null);
     }
   };
 
@@ -229,9 +249,29 @@ export default function EntrantesPage() {
                             ? 'Ver comprobante QR'
                             : 'Confirmar → cocina'}
                       </Button>
+                    ) : order.status === 'EN_COCINA' ? (
+                      <Button
+                        variant="success"
+                        size="md"
+                        disabled={confirmingId === order.id}
+                        onClick={() => void runStatusChange(order, 'LISTO')}
+                      >
+                        {confirmingId === order.id ? 'Actualizando…' : 'Marcar listo'}
+                      </Button>
+                    ) : order.status === 'LISTO' && order.payment ? (
+                      <Button
+                        variant="success"
+                        size="md"
+                        disabled={confirmingId === order.id}
+                        onClick={() => void runStatusChange(order, 'ENTREGADO')}
+                      >
+                        {confirmingId === order.id
+                          ? 'Actualizando…'
+                          : 'Marcar entregado'}
+                      </Button>
                     ) : (
                       <Button variant="secondary" size="md" disabled>
-                        En cocina
+                        {order.status === 'LISTO' ? 'Listo · cobrar' : 'En cocina'}
                       </Button>
                     )}
                     <Button
