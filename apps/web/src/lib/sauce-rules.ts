@@ -1,29 +1,9 @@
-import type { SaucePlacement } from '@/types/catalog';
-import type { OrderType } from '@/types/orders';
-
-export const MAX_SAUCES_TAKEAWAY_DELIVERY = 3;
-
-export function allowsSauceSeparate(orderType: OrderType): boolean {
-  return orderType === 'PARA_LLEVAR' || orderType === 'DELIVERY';
-}
+/** Regla del local: todas las salsas van aparte y como máximo 2 por producto. */
+export const MAX_SAUCES_PER_PRODUCT = 2;
 
 export function getMaxSaucesForProduct(
-  orderType: OrderType,
   sauceMode: 'SINGLE' | 'MULTIPLE' | 'NONE' | undefined,
-  placement: SaucePlacement,
 ): number {
-  if (sauceMode === 'SINGLE') return 1;
-  if (placement === 'SEPARATE') return 1;
-  if (allowsSauceSeparate(orderType) && sauceMode === 'MULTIPLE') {
-    return MAX_SAUCES_TAKEAWAY_DELIVERY;
-  }
-  if (sauceMode === 'MULTIPLE') return Number.POSITIVE_INFINITY;
+  if (sauceMode === 'MULTIPLE') return MAX_SAUCES_PER_PRODUCT;
   return 1;
-}
-
-export function canShowSaucePlacement(
-  orderType: OrderType,
-  allowSauceSeparate: boolean,
-): boolean {
-  return allowSauceSeparate && allowsSauceSeparate(orderType);
 }

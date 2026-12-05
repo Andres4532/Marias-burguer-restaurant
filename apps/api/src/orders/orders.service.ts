@@ -593,10 +593,8 @@ export class OrdersService {
       );
 
       const saucesRequired = orderType !== OrderType.MESA;
-      const isTakeawayOrDelivery =
-        orderType === OrderType.PARA_LLEVAR ||
-        orderType === OrderType.DELIVERY;
-      const maxSaucesTakeawayDelivery = 3;
+      // Regla del local: todas las salsas van aparte y máximo 2 por producto.
+      const maxSauces = 2;
 
       if (product.sauceMode === ProductSauceMode.NONE) {
         if (requestedSauces.length > 0 || noSauce) {
@@ -629,28 +627,11 @@ export class OrdersService {
               `No repitas la misma salsa en ${product.name}`,
             );
           }
-          if (
-            isTakeawayOrDelivery &&
-            requestedSauces.length > maxSaucesTakeawayDelivery
-          ) {
+          if (requestedSauces.length > maxSauces) {
             throw new BadRequestException(
-              `Máximo ${maxSaucesTakeawayDelivery} salsas para ${product.name}`,
+              `Máximo ${maxSauces} salsas para ${product.name}`,
             );
           }
-        }
-
-        const hasSeparate = requestedSauces.some(
-          (selection) => selection.placement === SaucePlacement.SEPARATE,
-        );
-        if (hasSeparate && !isTakeawayOrDelivery) {
-          throw new BadRequestException(
-            `Salsa aparte solo aplica a recojo y delivery (${product.name})`,
-          );
-        }
-        if (hasSeparate && requestedSauces.length > 1) {
-          throw new BadRequestException(
-            `Si la quieres aparte, elige solo una salsa para ${product.name}`,
-          );
         }
       }
 
@@ -667,18 +648,8 @@ export class OrdersService {
           (entry) => entry.sauce.id === selection.sauceId,
         )!.sauce;
 
-        const placement = product.allowSauceSeparate && isTakeawayOrDelivery
-          ? selection.placement
-          : SaucePlacement.ON_PRODUCT;
-
-        if (
-          (!product.allowSauceSeparate || !isTakeawayOrDelivery) &&
-          selection.placement === SaucePlacement.SEPARATE
-        ) {
-          throw new BadRequestException(
-            `Este producto no permite salsa aparte`,
-          );
-        }
+        // Todas las salsas se entregan aparte (nunca sobre el producto).
+        const placement = SaucePlacement.SEPARATE;
 
         return {
           sauceId: sauce.id,
