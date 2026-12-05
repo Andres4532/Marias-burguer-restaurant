@@ -18,6 +18,7 @@ import { cartItemsToOrderInput } from '@/lib/cart-order';
 import { useProductAddModals } from '@/hooks/useProductAddModals';
 import {
   SaucePickerModal,
+  productNeedsSaucePicker,
 } from '@/components/pos/SaucePickerModal';
 import { PromoChoiceModal } from '@/components/pos/PromoChoiceModal';
 import {
@@ -46,6 +47,8 @@ export default function PosPage() {
   const [error, setError] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const productAdd = useProductAddModals(cart, cart.orderType);
+  /** Línea del carrito a la que falta elegir salsas (se agregó en Mesa y se cambió a recojo/delivery). */
+  const [sauceFixKey, setSauceFixKey] = useState<string | null>(null);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -71,6 +74,13 @@ export default function PosPage() {
     }
     return map;
   }, [catalog]);
+
+  const sauceFixItem = sauceFixKey
+    ? cart.items.find((item) => item.key === sauceFixKey)
+    : undefined;
+  const sauceFixProduct = sauceFixItem
+    ? (productById.get(sauceFixItem.productId) ?? null)
+    : null;
 
   const getMaxQuantity = useCallback(
     (item: { key: string; productId: string }) => {
@@ -136,6 +146,21 @@ export default function PosPage() {
 
     if (cart.items.length === 0) {
       setError('Agrega al menos un producto');
+      return;
+    }
+
+    const missingSauce = cart.items.find((item) => {
+      const product = productById.get(item.productId);
+      return (
+        !!product &&
+        productNeedsSaucePicker(product, cart.orderType) &&
+        !item.noSauce &&
+        item.sauces.length === 0
+      );
+    });
+    if (missingSauce) {
+      setError(`Elige las salsas de ${missingSauce.productName}`);
+      setSauceFixKey(missingSauce.key);
       return;
     }
 
@@ -355,6 +380,18 @@ export default function PosPage() {
         orderType={cart.orderType}
         onClose={() => productAdd.setSaucePickerProduct(null)}
         onConfirm={productAdd.handleSauceConfirm}
+      />
+
+      <SaucePickerModal
+        open={!!sauceFixProduct}
+        product={sauceFixProduct}
+        orderType={cart.orderType}
+        onClose={() => setSauceFixKey(null)}
+        onConfirm={(sauces, noSauce) => {
+          if (sauceFixKey) cart.setItemSauces(sauceFixKey, sauces, noSauce);
+          setSauceFixKey(null);
+          setError('');
+        }}
       />
     </div>
   );

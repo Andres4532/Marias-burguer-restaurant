@@ -129,6 +129,41 @@ export function useCart() {
     setItems((prev) => prev.filter((i) => i.key !== key));
   }, []);
 
+  /** Reemplaza las salsas de una línea (p. ej. si se agregó en Mesa y luego se cambió a recojo/delivery). */
+  const setItemSauces = useCallback(
+    (key: string, sauces: CartSauce[], noSauce: boolean) => {
+      setItems((prev) => {
+        const target = prev.find((i) => i.key === key);
+        if (!target) return prev;
+        const newKey = itemKey(
+          target.productId,
+          target.extras.map((e) => e.id),
+          sauces,
+          noSauce,
+          target.applyPromo !== false,
+        );
+        const updated: CartItem = {
+          ...target,
+          key: newKey,
+          sauces: noSauce ? [] : sauces,
+          noSauce: noSauce || undefined,
+        };
+        const duplicate = prev.find((i) => i.key === newKey && i.key !== key);
+        if (duplicate) {
+          return prev
+            .filter((i) => i.key !== key)
+            .map((i) =>
+              i.key === newKey
+                ? { ...i, quantity: i.quantity + target.quantity }
+                : i,
+            );
+        }
+        return prev.map((i) => (i.key === key ? updated : i));
+      });
+    },
+    [],
+  );
+
   const clearCart = useCallback(() => {
     setItems([]);
     setOrderNotes('');
@@ -210,6 +245,7 @@ export function useCart() {
     addItem,
     updateQuantity,
     removeItem,
+    setItemSauces,
     clearCart,
     loadFromOrder,
     subtotal,
